@@ -19,6 +19,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap">
   <link rel="stylesheet" href="style.css">
+  <script>try{var t=JSON.parse(localStorage.getItem('blockfall.theme'));if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 </head>
 <body>
   <div id="app">
@@ -35,6 +36,7 @@
       <div class="toolbar">
         <button class="tool" id="btn-pause" aria-label="Pause" title="Pause (P)">II</button>
         <button class="tool" id="btn-mute" aria-label="Toggle sound" title="Sound (M)">♪</button>
+        <button class="tool" id="btn-theme" aria-label="Change theme" title="Theme (T)">LCD</button>
       </div>
     </section>
 
@@ -55,6 +57,7 @@
               <button data-toggle="sound">SOUND ON</button>
               <button data-toggle="music">MUSIC ON</button>
               <button data-toggle="ghost">GHOST ON</button>
+              <button data-cmd="theme">THEME NEON</button>
               <button data-cmd="fullscreen" id="btn-fs" hidden>FULLSCREEN</button>
               <button data-cmd="install" id="btn-install" hidden>INSTALL APP</button>
             </div>
@@ -67,6 +70,7 @@
               <button data-toggle="sound">SOUND ON</button>
               <button data-toggle="music">MUSIC ON</button>
               <button data-toggle="ghost">GHOST ON</button>
+              <button data-cmd="theme">THEME NEON</button>
               <button data-cmd="quit">QUIT</button>
             </div>
           </div>
@@ -108,6 +112,7 @@
         <li><kbd>Z</kbd> ROTATE ↺</li>
         <li><kbd>C</kbd> HOLD</li>
         <li><kbd>P</kbd> PAUSE <kbd>M</kbd> MUTE</li>
+        <li><kbd>T</kbd> THEME</li>
         <li>GAMEPAD OK</li>
       </ul>
     </section>

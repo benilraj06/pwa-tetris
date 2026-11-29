@@ -323,3 +323,99 @@ kbd { font-family: inherit; color: var(--blue); }
 @media (prefers-reduced-motion: reduce) {
   .blink { animation: none; }
 }
+
+/* =====================================================================
+   THEME: LCD — old black & white handheld LCD, single ink, no colour.
+   ===================================================================== */
+:root[data-theme="lcd"] {
+  --bg: #d4d1c9;
+  --panel: #c5cab4;
+  --edge: #4a4d52;
+  --edge-dark: #2e3034;
+  --text: #22261d;
+  --dim: #545a4a;
+  --yellow: #22261d;
+  --blue: #22261d;
+  --pink: #22261d;
+  --green: #22261d;
+  --ink: #22261d;
+  --lcd: #c5cab4;
+  --ghost: rgba(34, 38, 29, .2);
+  color-scheme: light;
+}
+[data-theme="lcd"] body {
+  background:
+    repeating-linear-gradient(90deg, rgba(0,0,0,.018) 0 2px, transparent 2px 4px),
+    linear-gradient(160deg, #e2dfd8 0%, #cbc8c0 100%);
+}
+/* no CRT scanlines on an LCD — just a soft shade at the edges */
+[data-theme="lcd"] body::after {
+  background: radial-gradient(ellipse at center, transparent 70%, rgba(0, 0, 0, .12) 100%);
+}
+
+[data-theme="lcd"] .panel {
+  background:
+    repeating-linear-gradient(0deg, rgba(34,38,29,.035) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(90deg, rgba(34,38,29,.035) 0 1px, transparent 1px 3px),
+    var(--lcd);
+  border: 4px solid var(--edge);
+  box-shadow: 0 0 0 3px var(--edge-dark), inset 2px 2px 0 rgba(0,0,0,.18);
+}
+[data-theme="lcd"] .panel h2,
+[data-theme="lcd"] .stat h2,
+[data-theme="lcd"] .stat output,
+[data-theme="lcd"] #keys ul,
+[data-theme="lcd"] kbd {
+  color: var(--ink);
+  text-shadow: 2px 2px 0 var(--ghost);
+}
+[data-theme="lcd"] .stat h2 { opacity: .7; }
+
+[data-theme="lcd"] #board-box {
+  box-shadow:
+    0 0 0 4px var(--edge),
+    0 0 0 10px var(--edge-dark),
+    0 0 0 12px #1c1d20,
+    6px 8px 0 12px rgba(0, 0, 0, .18);
+}
+
+[data-theme="lcd"] #overlay { background: rgba(197, 202, 180, .93); }
+[data-theme="lcd"] .screen h1 {
+  color: var(--ink);
+  text-shadow: 3px 3px 0 var(--ghost);
+}
+[data-theme="lcd"] .blink,
+[data-theme="lcd"] .hint,
+[data-theme="lcd"] .new-hi,
+[data-theme="lcd"] .final dt,
+[data-theme="lcd"] .final dd { color: var(--ink); }
+[data-theme="lcd"] .screen button {
+  background: var(--lcd);
+  color: var(--ink);
+  border: 3px solid var(--ink);
+  box-shadow: 3px 3px 0 var(--ghost);
+}
+[data-theme="lcd"] .screen button:hover,
+[data-theme="lcd"] .screen button:focus-visible { background: var(--ink); color: var(--lcd); }
+[data-theme="lcd"] .screen button:active { transform: translate(2px, 2px); box-shadow: none; }
+[data-theme="lcd"] .screen button.big { background: var(--ink); color: var(--lcd); }
+
+/* hardware buttons: charcoal rubber on a grey case */
+[data-theme="lcd"] .btn,
+[data-theme="lcd"] .tool {
+  background: #3b3e44;
+  color: #d4d1c9;
+  border: 3px solid #1c1d20;
+  box-shadow: inset -4px -4px 0 rgba(0,0,0,.35), inset 4px 4px 0 rgba(255,255,255,.12), 2px 3px 0 rgba(0,0,0,.25);
+}
+[data-theme="lcd"] .btn.small { color: #d4d1c9; }
+[data-theme="lcd"] .btn.a,
+[data-theme="lcd"] .btn.b { background: #2a2c30; }
+[data-theme="lcd"] .btn.pressed,
+[data-theme="lcd"] .btn:active,
+[data-theme="lcd"] .tool:active {
+  box-shadow: inset 4px 4px 0 rgba(0,0,0,.45);
+  filter: none;
+  transform: translateY(2px);
+}
+[data-theme="lcd"] .tool.off { color: #77797d; }

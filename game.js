@@ -74,6 +74,24 @@
   };
   let hiscore = store.get('hiscore', 0);
 
+  // ---------------------------------------------------------------- themes
+  // Each theme sets the canvas look; the matching CSS lives under [data-theme] in style.css.
+  const THEMES = {
+    neon: {
+      label: 'NEON', meta: '#0b0b1a', lcd: false,
+      boardBg: '#07071a', dot: 'rgba(130,130,220,.16)',
+      text: '#ffffff', textShadow: '#000000', quadText: '#ffec27',
+    },
+    lcd: {
+      label: 'LCD', meta: '#a7ad97', lcd: true,
+      boardBg: '#c5cab4', ink: '#22261d', paper: '#c5cab4', unlit: 'rgba(34,38,29,.07)',
+      text: '#22261d', textShadow: 'rgba(34,38,29,.22)', quadText: '#22261d',
+    },
+  };
+  const THEME_ORDER = Object.keys(THEMES);
+  let themeKey = THEMES[store.get('theme', 'neon')] ? store.get('theme', 'neon') : 'neon';
+  let theme = THEMES[themeKey];
+
   // ---------------------------------------------------------------- DOM
   const $ = (s) => document.querySelector(s);
   const $$ = (s) => Array.from(document.querySelectorAll(s));
@@ -84,7 +102,7 @@
   const el = {
     score: $('#score'), hiscore: $('#hiscore'), level: $('#level'), lines: $('#lines'),
     fScore: $('#f-score'), fLines: $('#f-lines'), fLevel: $('#f-level'), newHi: $('#new-hi'),
-    mute: $('#btn-mute'), pause: $('#btn-pause'),
+    mute: $('#btn-mute'), pause: $('#btn-pause'), theme: $('#btn-theme'),
   };
 
   // ---------------------------------------------------------------- audio
@@ -503,6 +521,7 @@
   window.addEventListener('keydown', (e) => {
     if (!overlay.hidden && e.target.tagName === 'BUTTON' && (e.code === 'Enter' || e.code === 'Space' || e.code === 'NumpadEnter')) return;
     if (e.code === 'KeyM') { toggleSetting('sound'); return; }
+    if (e.code === 'KeyT') { if (!e.repeat) cycleTheme(); return; }
     let action = KEYMAP[e.code];
     if (!action) return;
     if (state !== 'playing' && action === 'hard') action = 'start';
@@ -667,7 +686,63 @@
     return (shadeCache[key] = `rgb(${r},${g},${b})`);
   }
 
-  function drawBlock(ctx, x, y, s, color) {
+  // type: piece letter, 'X' (game-over fill) or 'W' (line-clear flash).
+  function drawBlock(ctx, x, y, s, type) {
+    if (theme.lcd) drawLcdBlock(ctx, x, y, s, type);
+    else drawNeonBlock(ctx, x, y, s, type === 'W' ? '#ffffff' : COLORS[type]);
+  }
+
+  function drawGhost(ctx, x, y, s, type) {
+    if (theme.lcd) drawLcdGhost(ctx, x, y, s);
+    else drawNeonGhost(ctx, x, y, s, COLORS[type]);
+  }
+
+  // Monochrome LCD: one ink colour; each piece type gets its own 8-bit fill pattern.
+  function drawLcdBlock(ctx, x, y, s, type) {
+    const g = Math.max(1, Math.round(s / 14));       // pixel gap between cells
+    const X = x + g, Y = y + g, S = s - 2 * g;
+    const b = Math.max(1, Math.round(S / 7));        // "pixel" size inside a cell
+    const ink = theme.ink, paper = theme.paper;
+    ctx.fillStyle = ink; ctx.fillRect(X, Y, S, S);
+    if (type === 'W') return;                        // flash: fully lit
+    ctx.fillStyle = paper; ctx.fillRect(X + b, Y + b, S - 2 * b, S - 2 * b);
+    const iX = X + 2 * b, iY = Y + 2 * b, iS = S - 4 * b;
+    ctx.fillStyle = ink;
+    if (iS <= 0) { ctx.fillRect(X + b, Y + b, S - 2 * b, S - 2 * b); return; }
+    const checker = (dense) => {
+      for (let py = 0; py * b < iS; py++) for (let px = 0; px * b < iS; px++) {
+        if (dense ? (px + py) % 2 === 0 : px % 2 === 0 && py % 2 === 0) {
+          ctx.fillRect(iX + px * b, iY + py * b, Math.min(b, iS - px * b), Math.min(b, iS - py * b));
+        }
+      }
+    };
+    switch (type) {
+      case 'I': ctx.fillRect(iX, iY, iS, iS); break;                                        // solid
+      case 'O': break;                                                                     // hollow
+      case 'T': { const c = Math.max(b, Math.round(iS / 2)); const o = Math.floor((iS - c) / 2); ctx.fillRect(iX + o, iY + o, c, c); break; } // dot
+      case 'S': checker(true); break;                                                      // dither
+      case 'Z': for (let py = 0; py * b < iS; py += 2) ctx.fillRect(iX, iY + py * b, iS, Math.min(b, iS - py * b)); break; // h-stripes
+      case 'J': for (let px = 0; px * b < iS; px += 2) ctx.fillRect(iX + px * b, iY, Math.min(b, iS - px * b), iS); break; // v-stripes
+      case 'L': checker(false); break;                                                     // sparse dots
+      case 'X': ctx.fillRect(iX, iY, iS, iS); ctx.fillStyle = paper; checker(true); break;
+      default: ctx.fillRect(iX, iY, iS, iS);
+    }
+  }
+
+  function drawLcdGhost(ctx, x, y, s) {
+    const g = Math.max(1, Math.round(s / 14));
+    const X = x + g, Y = y + g, S = s - 2 * g, b = Math.max(1, Math.round(S / 7));
+    ctx.globalAlpha = 0.45;
+    ctx.fillStyle = theme.ink;
+    for (let i = 0; i * b < S; i += 2) {                // dashed pixel outline
+      const w = Math.min(b, S - i * b);
+      ctx.fillRect(X + i * b, Y, w, b); ctx.fillRect(X + i * b, Y + S - b, w, b);
+      ctx.fillRect(X, Y + i * b, b, w); ctx.fillRect(X + S - b, Y + i * b, b, w);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function drawNeonBlock(ctx, x, y, s, color) {
     const b = Math.max(1, Math.round(s / 7));
     ctx.fillStyle = shade(color, -0.45); ctx.fillRect(x, y, s, s);
     ctx.fillStyle = shade(color, 0.45); ctx.fillRect(x, y, s - b, s - b);
@@ -676,7 +751,7 @@
     ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fillRect(x, y + s - 1, s, 1); ctx.fillRect(x + s - 1, y, 1, s);
   }
 
-  function drawGhost(ctx, x, y, s, color) {
+  function drawNeonGhost(ctx, x, y, s, color) {
     const b = Math.max(1, Math.round(s / 8));
     ctx.fillStyle = shade(color, -0.75);
     ctx.fillRect(x + b, y + b, s - 2 * b, s - 2 * b);
@@ -690,13 +765,19 @@
   function renderBoard() {
     const s = cell, w = s * COLS, h = s * ROWS;
     const ctx = bctx;
-    ctx.fillStyle = '#07071a';
+    ctx.fillStyle = theme.boardBg;
     ctx.fillRect(0, 0, w, h);
 
-    // dotted grid
-    ctx.fillStyle = 'rgba(130,130,220,.16)';
-    const d = Math.max(1, Math.round(s / 12));
-    for (let y = 1; y < ROWS; y++) for (let x = 1; x < COLS; x++) ctx.fillRect(x * s - (d >> 1), y * s - (d >> 1), d, d);
+    if (theme.lcd) {
+      // faint "unlit pixel" cells, like a reflective LCD matrix
+      const g = Math.max(1, Math.round(s / 14));
+      ctx.fillStyle = theme.unlit;
+      for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) ctx.fillRect(x * s + g, y * s + g, s - 2 * g, s - 2 * g);
+    } else {
+      ctx.fillStyle = theme.dot;                           // dotted grid
+      const d = Math.max(1, Math.round(s / 12));
+      for (let y = 1; y < ROWS; y++) for (let x = 1; x < COLS; x++) ctx.fillRect(x * s - (d >> 1), y * s - (d >> 1), d, d);
+    }
 
     if (state === 'title' || !board) { renderAttract(ctx, s); return; }
 
@@ -710,9 +791,9 @@
         if (!v) continue;
         if (clearing) {
           if (Math.abs(x - 4.5) < progress * 5.5) continue;
-          drawBlock(ctx, x * s, (y - HIDDEN) * s, s, flash ? '#ffffff' : COLORS[v]);
+          drawBlock(ctx, x * s, (y - HIDDEN) * s, s, flash ? 'W' : v);
         } else {
-          drawBlock(ctx, x * s, (y - HIDDEN) * s, s, COLORS[v]);
+          drawBlock(ctx, x * s, (y - HIDDEN) * s, s, v);
         }
       }
     }
@@ -722,7 +803,7 @@
       const rowsDone = Math.min(ROWS, Math.floor(overTimer / 0.035));
       for (let i = 0; i < rowsDone; i++) {
         const y = ROWS - 1 - i;
-        for (let x = 0; x < COLS; x++) drawBlock(ctx, x * s, y * s, s, COLORS.X);
+        for (let x = 0; x < COLS; x++) drawBlock(ctx, x * s, y * s, s, 'X');
       }
     }
 
@@ -730,11 +811,11 @@
     if (cur && state !== 'over') {
       if (settings.ghost) {
         const gy = ghostY();
-        if (gy !== cur.y) for (const [x, y] of cellsOf(cur.type, cur.rot, cur.x, gy)) if (y >= HIDDEN) drawGhost(ctx, x * s, (y - HIDDEN) * s, s, COLORS[cur.type]);
+        if (gy !== cur.y) for (const [x, y] of cellsOf(cur.type, cur.rot, cur.x, gy)) if (y >= HIDDEN) drawGhost(ctx, x * s, (y - HIDDEN) * s, s, cur.type);
       }
       const lockFade = grounded() ? 1 - Math.min(lockTimer / LOCK_DELAY, 1) * 0.35 : 1;
       ctx.globalAlpha = lockFade;
-      for (const [x, y] of cellsOf(cur.type, cur.rot, cur.x, cur.y)) if (y >= HIDDEN) drawBlock(ctx, x * s, (y - HIDDEN) * s, s, COLORS[cur.type]);
+      for (const [x, y] of cellsOf(cur.type, cur.rot, cur.x, cur.y)) if (y >= HIDDEN) drawBlock(ctx, x * s, (y - HIDDEN) * s, s, cur.type);
       ctx.globalAlpha = 1;
     }
 
@@ -746,8 +827,8 @@
       ctx.font = `${fs}px "Press Start 2P", ui-monospace, monospace`;
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       const yy = h * 0.35 - popup.t * s * 1.2;
-      ctx.fillStyle = '#000'; ctx.fillText(popup.text, w / 2 + 3, yy + 3);
-      ctx.fillStyle = popup.text.startsWith('QUAD') ? '#ffec27' : '#ffffff';
+      ctx.fillStyle = theme.textShadow; ctx.fillText(popup.text, w / 2 + 3, yy + 3);
+      ctx.fillStyle = popup.text.startsWith('QUAD') ? theme.quadText : theme.text;
       ctx.fillText(popup.text, w / 2, yy);
       ctx.globalAlpha = 1;
     }
@@ -760,7 +841,7 @@
     for (let y = 0; y < rows; y++) {
       for (let x = 0; x < COLS; x++) {
         const k = (x * 7 + y * 13 + Math.floor(attractT * 2)) % 9;
-        if (k < 6 && (x + y) % 5 !== 0) drawBlock(ctx, x * s, (ROWS - 1 - y) * s, s, COLORS[TYPES[(x + y) % 7]]);
+        if (k < 6 && (x + y) % 5 !== 0) drawBlock(ctx, x * s, (ROWS - 1 - y) * s, s, TYPES[(x + y) % 7]);
       }
     }
   }
@@ -786,7 +867,7 @@
       const oy = (horiz ? 0 : i * sh) + (sh - bh * s) / 2;
       ctx.globalAlpha = dimFirst && i === 0 ? 0.35 : 1;
       for (let r = 0; r < m.length; r++) for (let c = 0; c < m.length; c++) if (m[r][c]) {
-        drawBlock(ctx, Math.round(ox + (c - minX) * s), Math.round(oy + (r - minY) * s), s, COLORS[type]);
+        drawBlock(ctx, Math.round(ox + (c - minX) * s), Math.round(oy + (r - minY) * s), s, type);
       }
       ctx.globalAlpha = 1;
     }
@@ -861,7 +942,22 @@
     }
     refreshToggles();
   }
+  function applyTheme(key) {
+    themeKey = THEMES[key] ? key : 'neon';
+    theme = THEMES[themeKey];
+    store.set('theme', themeKey);
+    document.documentElement.dataset.theme = themeKey;
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme.meta);
+    sideDirty = true;
+    refreshToggles();
+  }
+  function cycleTheme() {
+    applyTheme(THEME_ORDER[(THEME_ORDER.indexOf(themeKey) + 1) % THEME_ORDER.length]);
+  }
+
   function refreshToggles() {
+    for (const b of $$('[data-cmd="theme"]')) b.textContent = `THEME ${theme.label}`;
+    el.theme.textContent = themeKey === 'lcd' ? 'LCD' : 'NEO';
     for (const b of $$('[data-toggle]')) {
       const k = b.dataset.toggle;
       b.textContent = `${k.toUpperCase()} ${settings[k] ? 'ON' : 'OFF'}`;
@@ -892,6 +988,7 @@
     switch (b.dataset.cmd) {
       case 'start': startGame(); break;
       case 'resume': resumeGame(); break;
+      case 'theme': cycleTheme(); break;
       case 'quit': quitToMenu(); break;
       case 'fullscreen':
         if (document.fullscreenElement || document.webkitFullscreenElement) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
@@ -906,6 +1003,7 @@
   overlay.addEventListener('pointerdown', markTouch);
 
   el.pause.addEventListener('click', () => { Sound.ensure(); state === 'playing' ? pauseGame() : state === 'paused' ? resumeGame() : null; });
+  el.theme.addEventListener('click', cycleTheme);
   el.mute.addEventListener('click', () => { Sound.ensure(); toggleSetting('sound'); });
 
   document.addEventListener('visibilitychange', () => {
@@ -929,7 +1027,7 @@
   }
 
   // ---------------------------------------------------------------- boot
-  refreshToggles();
+  applyTheme(themeKey);
   updateStats();
   fit();
   showScreen('title');

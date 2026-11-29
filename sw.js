@@ -1,5 +1,5 @@
 /* BLOCKFALL service worker — offline app shell. Bump VERSION on every release. */
-const VERSION = 'blockfall-v1';
+const VERSION = 'blockfall-v2';
 const FONT_CACHE = 'blockfall-fonts';
 const ASSETS = [
   './',
