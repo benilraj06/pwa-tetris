@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>BLOCKFALL</title>
+  <meta name="description" content="BLOCKFALL — a retro falling-block puzzle game. Installable, works offline, plays on phone, tablet, desktop and gamepad.">
+  <meta name="theme-color" content="#0b0b1a">
+  <meta name="color-scheme" content="dark">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="BLOCKFALL">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="icon" href="icons/icon-192.png" type="image/png" sizes="192x192">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="app">
+    <section class="panel" id="hold-panel">
+      <h2>HOLD</h2>
+      <canvas id="hold" aria-label="Held piece"></canvas>
+    </section>
+
+    <section class="panel" id="stats">
+      <div class="stat"><h2>SCORE</h2><output id="score">0</output></div>
+      <div class="stat"><h2>HI</h2><output id="hiscore">0</output></div>
+      <div class="stat"><h2>LEVEL</h2><output id="level">1</output></div>
+      <div class="stat"><h2>LINES</h2><output id="lines">0</output></div>
+      <div class="toolbar">
+        <button class="tool" id="btn-pause" aria-label="Pause" title="Pause (P)">II</button>
+        <button class="tool" id="btn-mute" aria-label="Toggle sound" title="Sound (M)">♪</button>
+      </div>
+    </section>
+
+    <section class="panel" id="next-panel">
+      <h2>NEXT</h2>
+      <canvas id="next" aria-label="Next pieces"></canvas>
+    </section>
+
+    <div id="board-wrap">
+      <div id="board-box">
+        <canvas id="board" aria-label="Playfield"></canvas>
+        <div id="overlay" data-screen="title">
+          <div class="screen title">
+            <h1>BLOCK<br>FALL</h1>
+            <p class="blink">PRESS START</p>
+            <button class="big" data-cmd="start">START</button>
+            <div class="opts">
+              <button data-toggle="sound">SOUND ON</button>
+              <button data-toggle="music">MUSIC ON</button>
+              <button data-toggle="ghost">GHOST ON</button>
+              <button data-cmd="fullscreen" id="btn-fs" hidden>FULLSCREEN</button>
+              <button data-cmd="install" id="btn-install" hidden>INSTALL APP</button>
+            </div>
+            <p class="hint" id="ios-hint" hidden>iOS: Share ▸ Add to Home Screen</p>
+          </div>
+          <div class="screen paused">
+            <h1>PAUSED</h1>
+            <button class="big" data-cmd="resume">RESUME</button>
+            <div class="opts">
+              <button data-toggle="sound">SOUND ON</button>
+              <button data-toggle="music">MUSIC ON</button>
+              <button data-toggle="ghost">GHOST ON</button>
+              <button data-cmd="quit">QUIT</button>
+            </div>
+          </div>
+          <div class="screen over">
+            <h1>GAME<br>OVER</h1>
+            <p class="new-hi blink" id="new-hi" hidden>NEW HI-SCORE!</p>
+            <dl class="final">
+              <dt>SCORE</dt><dd id="f-score">0</dd>
+              <dt>LINES</dt><dd id="f-lines">0</dd>
+              <dt>LEVEL</dt><dd id="f-level">1</dd>
+            </dl>
+            <button class="big" data-cmd="start">RETRY</button>
+            <button data-cmd="quit">MENU</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="controls" id="pad">
+      <button class="btn" data-action="hard" style="grid-area:up" aria-label="Hard drop">▲</button>
+      <button class="btn" data-action="left" style="grid-area:left" aria-label="Move left">◀</button>
+      <button class="btn" data-action="soft" style="grid-area:down" aria-label="Soft drop">▼</button>
+      <button class="btn" data-action="right" style="grid-area:right" aria-label="Move right">▶</button>
+    </div>
+
+    <div class="controls" id="act">
+      <button class="btn small" data-action="hold" style="grid-area:hold" aria-label="Hold">HOLD</button>
+      <button class="btn round b" data-action="ccw" style="grid-area:b" aria-label="Rotate left">↺</button>
+      <button class="btn round a" data-action="cw" style="grid-area:a" aria-label="Rotate right">↻</button>
+    </div>
+
+    <section class="panel" id="keys">
+      <h2>KEYS</h2>
+      <ul>
+        <li><kbd>←→</kbd> MOVE</li>
+        <li><kbd>↓</kbd> SOFT DROP</li>
+        <li><kbd>SPACE</kbd> HARD DROP</li>
+        <li><kbd>↑ X</kbd> ROTATE ↻</li>
+        <li><kbd>Z</kbd> ROTATE ↺</li>
+        <li><kbd>C</kbd> HOLD</li>
+        <li><kbd>P</kbd> PAUSE <kbd>M</kbd> MUTE</li>
+        <li>GAMEPAD OK</li>
+      </ul>
+    </section>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
